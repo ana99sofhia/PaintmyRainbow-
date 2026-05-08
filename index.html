@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🌈 Paint My Rainbow!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: linear-gradient(160deg, #0D0D2B 0%, #1A0A3A 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 12px 30px;
+  overflow-x: hidden;
+}
+
+/* TITLE */
+.title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.8rem, 7vw, 3rem);
+  color: white;
+  text-align: center;
+  margin-bottom: 4px;
+  text-shadow: 0 0 40px rgba(168,85,247,0.6);
+}
+
+.subtitle {
+  font-size: clamp(.8rem, 3vw, 1rem);
+  font-weight: 800;
+  color: rgba(255,255,255,0.5);
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+/* RAINBOW CANVAS AREA */
+.rainbow-wrap {
+  width: 100%;
+  max-width: 600px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 28px;
+  border: 2px solid rgba(255,255,255,0.1);
+  padding: 20px 16px 12px;
+  margin-bottom: 18px;
+}
+
+svg#rainbow {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: manipulation;
+}
+
+.arc {
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0.2;
+  cursor: pointer;
+  transition: opacity 0.3s, filter 0.3s;
+}
+
+.arc.painted {
+  opacity: 1;
+  filter: drop-shadow(0 0 12px currentColor);
+}
+
+.arc:hover { opacity: 0.5; }
+.arc.painted:hover { opacity: 1; }
+
+/* Arc label texts */
+.arc-label {
+  font-family: 'Fredoka One', cursive;
+  font-size: 13px;
+  fill: rgba(255,255,255,0);
+  text-anchor: middle;
+  pointer-events: none;
+  transition: fill 0.4s;
+}
+.arc-label.show { fill: rgba(255,255,255,0.9); }
+
+/* PALETTE */
+.palette-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1rem, 4vw, 1.3rem);
+  color: white;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.palette {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 600px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.pal-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pal-circle {
+  width: clamp(46px, 11vw, 62px);
+  height: clamp(46px, 11vw, 62px);
+  border-radius: 50%;
+  border: 4px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.2rem, 4vw, 1.6rem);
+  transition: all 0.2s;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+}
+
+.pal-btn.active .pal-circle {
+  border-color: white;
+  transform: scale(1.2);
+  box-shadow: 0 0 0 4px rgba(255,255,255,0.25), 0 4px 20px rgba(0,0,0,0.4);
+}
+
+.pal-btn:hover .pal-circle { transform: scale(1.1); }
+.pal-btn.active:hover .pal-circle { transform: scale(1.2); }
+
+.pal-name {
+  font-size: clamp(0.6rem, 2.2vw, 0.78rem);
+  font-weight: 800;
+  color: rgba(255,255,255,0.7);
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* INSTRUCTION BOX */
+.instruction {
+  background: rgba(255,255,255,0.07);
+  border: 1.5px solid rgba(255,255,255,0.12);
+  border-radius: 18px;
+  padding: 14px 20px;
+  max-width: 500px;
+  width: 100%;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.inst-step {
+  font-size: clamp(0.82rem, 2.8vw, 0.95rem);
+  font-weight: 700;
+  color: rgba(255,255,255,0.75);
+  line-height: 1.7;
+}
+
+.inst-step span { color: #FFD93D; font-weight: 900; }
+
+/* PROGRESS */
+.progress-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.prog-dot {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,255,255,0.15);
+  transition: all 0.3s;
+  font-size: 0.75rem;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.prog-dot.done {
+  background: var(--c);
+  border-color: transparent;
+  box-shadow: 0 0 10px var(--c);
+}
+
+/* CELEBRATE BUTTON */
+.celebrate-btn {
+  background: linear-gradient(135deg, #A855F7, #3B9EFF);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  padding: 16px 40px;
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(1.1rem, 4vw, 1.4rem);
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(168,85,247,0.4);
+  transition: all 0.3s;
+  display: none;
+  margin-top: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.celebrate-btn.show { display: block; animation: popIn 0.5s ease; }
+.celebrate-btn:hover { transform: translateY(-3px) scale(1.04); }
+
+@keyframes popIn {
+  0%   { transform: scale(0.5); opacity: 0; }
+  70%  { transform: scale(1.08); }
+  100% { transform: scale(1);    opacity: 1; }
+}
+
+/* RESET */
+.reset-btn {
+  background: rgba(255,255,255,0.08);
+  border: 1.5px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.5);
+  border-radius: 50px;
+  padding: 10px 26px;
+  font-family: 'Fredoka One', cursive;
+  font-size: 0.95rem;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.reset-btn:hover { background: rgba(255,255,255,0.15); color: white; }
+
+/* CONFETTI */
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 999; }
+
+/* OVERLAY WIN */
+.win-overlay {
+  position: fixed; inset: 0; z-index: 998;
+  background: rgba(10,5,30,0.85);
+  display: none; align-items: center; justify-content: center;
+  flex-direction: column; gap: 12px;
+  backdrop-filter: blur(6px);
+}
+.win-overlay.show { display: flex; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+
+.win-emoji { font-size: clamp(4rem, 18vw, 8rem); animation: bounce 1.2s infinite; }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-18px)} }
+
+.win-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: clamp(2rem, 8vw, 4rem);
+  background: linear-gradient(135deg, #FFD93D, #FF6EB4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.win-colors {
+  font-size: clamp(1rem, 4vw, 1.5rem);
+  font-weight: 800;
+  color: white;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.win-close {
+  background: white;
+  color: #1A0A3A;
+  border: none;
+  border-radius: 50px;
+  padding: 14px 36px;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: transform 0.2s;
+}
+.win-close:hover { transform: scale(1.05); }
+</style>
+</head>
+<body>
+
+<div class="title">🌈 Paint My Rainbow!</div>
+<div class="subtitle">Pick a color → Tap the stripe → Say it in Spanish! 🎨</div>
+
+<!-- INSTRUCTIONS -->
+<div class="instruction">
+  <div class="inst-step">
+    <span>Step 1:</span> Pick a color from the palette below 👇<br>
+    <span>Step 2:</span> Tap the matching stripe on the rainbow ☝️<br>
+    <span>Step 3:</span> Say the Spanish word out loud! 🗣️
+  </div>
+</div>
+
+<!-- RAINBOW SVG -->
+<div class="rainbow-wrap">
+  <svg id="rainbow" viewBox="0 0 560 280" xmlns="http://www.w3.org/2000/svg">
+    <!-- Arcs — largest to smallest, painted with JS -->
+    <path id="arc-rojo"     class="arc" stroke="#FF4D4D" stroke-width="34" d="M 40 270 A 240 240 0 0 1 520 270"/>
+    <path id="arc-naranja"  class="arc" stroke="#FF8C42" stroke-width="30" d="M 62 270 A 218 218 0 0 1 498 270"/>
+    <path id="arc-amarillo" class="arc" stroke="#FFD93D" stroke-width="28" d="M 84 270 A 196 196 0 0 1 476 270"/>
+    <path id="arc-verde"    class="arc" stroke="#3ECF6A" stroke-width="26" d="M 106 270 A 174 174 0 0 1 454 270"/>
+    <path id="arc-azul"     class="arc" stroke="#3B9EFF" stroke-width="26" d="M 128 270 A 152 152 0 0 1 432 270"/>
+    <path id="arc-morado"   class="arc" stroke="#A855F7" stroke-width="24" d="M 152 270 A 128 128 0 0 1 408 270"/>
+    <path id="arc-rosa"     class="arc" stroke="#FF6EB4" stroke-width="22" d="M 176 270 A 104 104 0 0 1 384 270"/>
+
+    <!-- Labels shown after painting -->
+    <text class="arc-label" id="lbl-rojo"     x="280" y="50"  >Rojo</text>
+    <text class="arc-label" id="lbl-naranja"   x="280" y="72"  >Naranja</text>
+    <text class="arc-label" id="lbl-amarillo"  x="280" y="93"  >Amarillo</text>
+    <text class="arc-label" id="lbl-verde"     x="280" y="113" >Verde</text>
+    <text class="arc-label" id="lbl-azul"      x="280" y="133" >Azul</text>
+    <text class="arc-label" id="lbl-morado"    x="280" y="153" >Morado</text>
+    <text class="arc-label" id="lbl-rosa"      x="280" y="172" >Rosa</text>
+
+    <!-- Sun in corner -->
+    <circle cx="50" cy="258" r="26" fill="#FFD93D" opacity="0.25"/>
+    <circle cx="50" cy="258" r="18" fill="#FFD93D" opacity="0.5" id="sun"/>
+  </svg>
+</div>
+
+<!-- PROGRESS DOTS -->
+<div class="progress-row" id="progressRow"></div>
+
+<!-- PALETTE -->
+<div class="palette-title">👇 Pick a color! / ¡Elige un color!</div>
+<div class="palette" id="palette"></div>
+
+<!-- CELEBRATE BUTTON -->
+<button class="celebrate-btn" id="celebrateBtn" onclick="celebrate()">🎉 I did it! / ¡Lo logré!</button>
+<button class="reset-btn" onclick="resetAll()">🔄 Start Over / Volver a empezar</button>
+
+<!-- WIN OVERLAY -->
+<div class="win-overlay" id="winOverlay">
+  <div class="win-emoji">🏆</div>
+  <div class="win-title">Amazing!<br>¡Increíble!</div>
+  <div class="win-colors">🔴 Rojo · 🟠 Naranja · 🟡 Amarillo<br>🟢 Verde · 🔵 Azul · 🟣 Morado · 🩷 Rosa</div>
+  <button class="win-close" onclick="document.getElementById('winOverlay').classList.remove('show')">🌈 See my rainbow!</button>
+</div>
+
+<!-- CONFETTI -->
+<canvas id="confetti"></canvas>
+
+<script>
+const colors = [
+  { id:'rojo',    hex:'#FF4D4D', emoji:'❤️', es:'Rojo',    en:'Red'    },
+  { id:'naranja', hex:'#FF8C42', emoji:'🧡', es:'Naranja', en:'Orange' },
+  { id:'amarillo',hex:'#FFD93D', emoji:'💛', es:'Amarillo',en:'Yellow' },
+  { id:'verde',   hex:'#3ECF6A', emoji:'💚', es:'Verde',   en:'Green'  },
+  { id:'azul',    hex:'#3B9EFF', emoji:'💙', es:'Azul',    en:'Blue'   },
+  { id:'morado',  hex:'#A855F7', emoji:'💜', es:'Morado',  en:'Purple' },
+  { id:'rosa',    hex:'#FF6EB4', emoji:'🩷', es:'Rosa',    en:'Pink'   },
+];
+
+let selected = null;
+let painted  = new Set();
+
+// Build palette
+const palette = document.getElementById('palette');
+colors.forEach(c => {
+  const btn = document.createElement('div');
+  btn.className = 'pal-btn';
+  btn.id = 'pal-' + c.id;
+  btn.innerHTML = `
+    <div class="pal-circle" style="background:${c.hex}">${c.emoji}</div>
+    <div class="pal-name">${c.es}<br><span style="opacity:.55;font-size:.85em">${c.en}</span></div>
+  `;
+  btn.addEventListener('click', () => selectColor(c, btn));
+  btn.addEventListener('touchstart', e => { e.preventDefault(); selectColor(c, btn); }, { passive:false });
+  palette.appendChild(btn);
+});
+
+// Build progress dots
+const progRow = document.getElementById('progressRow');
+colors.forEach(c => {
+  const d = document.createElement('div');
+  d.className = 'prog-dot';
+  d.id = 'dot-' + c.id;
+  d.style.setProperty('--c', c.hex);
+  progRow.appendChild(d);
+});
+
+// Select color
+function selectColor(c, btn) {
+  selected = c;
+  document.querySelectorAll('.pal-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  playTick();
+  // Pulse the matching arc
+  const arc = document.getElementById('arc-' + c.id);
+  arc.style.opacity = '0.65';
+  setTimeout(() => { if (!painted.has(c.id)) arc.style.opacity = '0.2'; }, 400);
+}
+
+// Paint arc
+colors.forEach(c => {
+  const arc = document.getElementById('arc-' + c.id);
+
+  function tryPaint(e) {
+    e.preventDefault();
+    if (!selected) {
+      showHint(); return;
+    }
+    if (selected.id === c.id) {
+      // Correct!
+      arc.classList.add('painted');
+      arc.style.opacity = '1';
+      document.getElementById('lbl-' + c.id).classList.add('show');
+      document.getElementById('dot-' + c.id).classList.add('done');
+      painted.add(c.id);
+      playCorrect();
+      showToast('🎨 ' + c.es + '! = ' + c.en + ' ✅');
+      selected = null;
+      document.querySelectorAll('.pal-btn').forEach(b => b.classList.remove('active'));
+      if (painted.size === colors.length) {
+        setTimeout(() => document.getElementById('celebrateBtn').classList.add('show'), 400);
+      }
+    } else {
+      // Wrong arc for selected color
+      playWrong();
+      showToast('Try another stripe! / ¡Prueba otra franja! 🤔');
+      arc.style.animation = 'shake .3s ease';
+      setTimeout(() => arc.style.animation = '', 350);
+    }
+  }
+
+  arc.addEventListener('click', tryPaint);
+  arc.addEventListener('touchend', tryPaint, { passive: false });
+});
+
+function showHint() {
+  showToast('Pick a color first! / ¡Elige un color primero! 👆');
+}
+
+// Toast
+let toastTimer;
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    Object.assign(t.style, {
+      position:'fixed', bottom:'80px', left:'50%',
+      transform:'translateX(-50%)',
+      background:'rgba(30,10,60,0.95)',
+      border:'1.5px solid rgba(255,255,255,0.2)',
+      borderRadius:'50px', padding:'10px 22px',
+      color:'white', fontFamily:"'Nunito',sans-serif",
+      fontWeight:'800', fontSize:'clamp(.8rem,3vw,.95rem)',
+      zIndex:'500', whiteSpace:'nowrap',
+      transition:'opacity .3s',
+    });
+    document.body.appendChild(t);
+  }
+  clearTimeout(toastTimer);
+  t.textContent = msg;
+  t.style.opacity = '1';
+  toastTimer = setTimeout(() => t.style.opacity = '0', 2200);
+}
+
+// Celebrate
+function celebrate() {
+  document.getElementById('winOverlay').classList.add('show');
+  launchConfetti();
+  playWin();
+}
+
+// Reset
+function resetAll() {
+  painted.clear();
+  selected = null;
+  colors.forEach(c => {
+    const arc = document.getElementById('arc-' + c.id);
+    arc.classList.remove('painted');
+    arc.style.opacity = '0.2';
+    document.getElementById('lbl-' + c.id).classList.remove('show');
+    document.getElementById('dot-' + c.id).classList.remove('done');
+  });
+  document.querySelectorAll('.pal-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('celebrateBtn').classList.remove('show');
+  document.getElementById('winOverlay').classList.remove('show');
+}
+
+// ── SOUND ─────────────────────────────
+const AC = window.AudioContext || window.webkitAudioContext;
+let ac;
+function tone(freq, dur, type='sine', vol=0.25) {
+  try {
+    if (!ac) ac = new AC();
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    o.start(); o.stop(ac.currentTime + dur);
+  } catch(e) {}
+}
+function playTick()    { tone(700, .07, 'square', .12); }
+function playWrong()   { tone(180, .3,  'sawtooth', .18); }
+function playCorrect() { [520,660,780].forEach((f,i) => setTimeout(()=>tone(f,.18),i*75)); }
+function playWin()     { [262,330,392,523,659,784,1047].forEach((f,i) => setTimeout(()=>tone(f,.2),i*90)); }
+
+// ── CONFETTI ──────────────────────────
+function launchConfetti() {
+  const canvas = document.getElementById('confetti');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const cols = ['#FF4D4D','#FFD93D','#3ECF6A','#3B9EFF','#A855F7','#FF6EB4','#FF8C42'];
+  const pieces = Array.from({ length: 130 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20,
+    w: Math.random() * 13 + 5,
+    h: Math.random() * 8 + 4,
+    color: cols[Math.floor(Math.random() * cols.length)],
+    speed: Math.random() * 4 + 2,
+    spin: (Math.random() - .5) * 10,
+    drift: (Math.random() - .5) * 3,
+    angle: Math.random() * 360,
+  }));
+  let frame = 0;
+  (function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => {
+      p.y += p.speed; p.x += p.drift; p.angle += p.spin;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle * Math.PI / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+    });
+    if (++frame < 200) requestAnimationFrame(draw);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  })();
+}
+</script>
+</body>
+</html>
